@@ -1,0 +1,9 @@
+services:
+  socialgen:
+    build: .
+    ports: ["8000:8000"]
+    volumes: ["socialgen-data:/data"]
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+volumes:
+  socialgen-data:
