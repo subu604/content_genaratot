@@ -1,0 +1,108 @@
+<header class="top">
+  <h1>SocialGen</h1>
+  <p>Turn a product page, photo or clip into a post sized exactly for the platform.</p>
+</header>
+
+<main class="layout">
+  <section class="panel" aria-label="Create">
+    <fieldset>
+      <legend>Source</legend>
+      <div class="seg" role="tablist">
+        @for (m of ['url','image','video']; track m) {
+          <button type="button" role="tab" [attr.aria-selected]="mode() === m" [class.on]="mode() === m" (click)="setMode($any(m))">
+            {{ m === 'url' ? 'Product link' : m === 'image' ? 'Image' : 'Video' }}
+          </button>
+        }
+      </div>
+      @if (mode() === 'url') {
+        <input class="text" type="url" name="url" [(ngModel)]="url" placeholder="https://store.com/products/linen-shirt" aria-label="Product URL" />
+        <small>We read the page's title, description and main image.</small>
+      } @else {
+        <label class="drop" [class.has]="file()">
+          <input type="file" [accept]="accept()" (change)="onFile($event)" />
+          <span>{{ file() ? file()!.name : 'Choose ' + mode() + ' file' }}</span>
+        </label>
+        <small>{{ mode() === 'image' ? 'JPG, PNG or WebP' : 'MP4, MOV or WebM, up to 200 MB' }}</small>
+      }
+    </fieldset>
+
+    <fieldset>
+      <legend>Platform</legend>
+      <div class="seg">
+        @for (p of platforms(); track p) {
+          <button type="button" [class.on]="platform() === p" (click)="setPlatform(p)">{{ p }}</button>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Format</legend>
+      <div class="formats">
+        @for (o of options(); track o[0]) {
+          <button type="button" class="fmt" [class.on]="fmt() === o[0]" (click)="fmt.set(o[0])">
+            <b>{{ o[1].label }}</b>
+            <span>{{ o[1].ratio }} · {{ o[1].w }}×{{ o[1].h }} · {{ o[1].kind }}</span>
+          </button>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Framing</legend>
+      <div class="seg">
+        <button type="button" [class.on]="fit() === 'fill'" (click)="fit.set('fill')">Fill and crop</button>
+        <button type="button" [class.on]="fit() === 'fit'" (click)="fit.set('fit')">Fit with blurred edges</button>
+      </div>
+    </fieldset>
+
+    @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+    <button class="go" type="button" [disabled]="!canSubmit()" (click)="generate()">
+      {{ submitting() ? 'Uploading…' : busy() ? 'Generating…' : 'Generate ' + (rule()?.kind ?? 'content') }}
+    </button>
+  </section>
+
+  <section class="stage" aria-label="Preview" aria-live="polite">
+    <div class="frame" [style.aspect-ratio]="frameRatio()">
+      <span class="dim">{{ job()?.status === 'done' ? job()?.width + ' × ' + job()?.height : rule() ? rule()!.w + ' × ' + rule()!.h : '' }}</span>
+      @if (job(); as j) {
+        @if (j.status === 'done') {
+          @if (j.output_kind === 'video') { <video [src]="api.fileUrl(j.id)" controls playsinline loop></video> }
+          @else { <img [src]="api.fileUrl(j.id)" alt="Generated result" /> }
+        } @else if (j.status === 'failed') {
+          <div class="note bad"><b>Generation failed</b><p>{{ j.error }}</p><button type="button" (click)="retry()">Try again</button></div>
+        } @else {
+          <div class="note"><b>{{ j.stage }}</b>
+            <div class="bar" role="progressbar" [attr.aria-valuenow]="j.progress" aria-valuemin="0" aria-valuemax="100"><i [style.width.%]="j.progress"></i></div>
+            <small>{{ j.progress }}%</small></div>
+        }
+      } @else {
+        <div class="note"><b>Your result appears here</b><p>The frame matches the selected format.</p></div>
+      }
+    </div>
+
+    @if (job()?.status === 'done'; as _) {
+      <div class="result">
+        <a class="dl" [href]="api.downloadUrl(job()!.id)">Download {{ job()!.output_kind === 'video' ? 'MP4' : 'JPG' }}</a>
+        @if (job()!.caption; as c) {
+          <div class="cap">
+            <h2>{{ c.hook }}</h2>
+            <p>{{ c.caption }}</p>
+            <p class="tags">{{ c.hashtags.join(' ') }}</p>
+            <button type="button" (click)="copyCaption()">{{ copied() ? 'Copied' : 'Copy caption' }}</button>
+            <small>{{ c.source === 'ai' ? 'Written by Claude' : 'Template copy. Add an API key for AI-written copy.' }}</small>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <aside class="history" aria-label="Recent">
+    <h2>Recent</h2>
+    @for (h of history(); track h.id) {
+      <button type="button" class="row" [class.on]="job()?.id === h.id" (click)="open(h)">
+        <span>{{ h.platform }} {{ h.fmt }}</span><em [class]="h.status">{{ h.status }}</em>
+        <small>{{ h.source }}</small>
+      </button>
+    } @empty { <p class="muted">Nothing yet. Generated items are kept for 24 hours.</p> }
+  </aside>
+</main>
