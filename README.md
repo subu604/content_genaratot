@@ -8,11 +8,14 @@ Turn a **product URL, image or video** into a **platform-ready image or video** 
 
 Requirements: **Python 3.10+**, **Node.js 20+** and npm. No system FFmpeg needed.
 
+**Mac / Linux** (in a terminal):
 ```bash
 unzip socialgen.zip && cd socialgen
-./start.sh                  # Windows: use Docker (below) or WSL
-# open http://localhost:8000
+./start.sh
 ```
+**Windows:** extract the zip, double-click **`start.bat`** (or run it from Command Prompt: `start.bat`). The window stays open; wait for the line "Starting server".
+
+Then open http://localhost:8000
 `start.sh` creates a venv, installs Python deps, builds the Angular app, and serves UI + API from one process.
 
 ### Optional: AI-written captions
